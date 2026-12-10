@@ -1,7 +1,7 @@
 import {io} from 'socket.io-client';
-import { BACKEND_URL } from '../config.js';
+import { SOCKET_URL } from '../config.js';
 
-export const socket = io(BACKEND_URL);
+export const socket = io(SOCKET_URL);
 
 socket.on('connect', () => {
     console.log('Connected to backend: ', socket.id);

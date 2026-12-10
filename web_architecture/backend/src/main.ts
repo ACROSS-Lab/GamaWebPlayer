@@ -17,24 +17,20 @@ async function bootstrap() {
     }
 
     const allowedOrigins = config
-        .getOrThrow<string>('FRONTEND_ORIGINS')
+        .get<string>('FRONTEND_ORIGINS', '')
         .split(',')
         .map((origin) => origin.trim())
         .filter(Boolean);
 
-    if (allowedOrigins.length === 0) {
-        throw new Error(
-            'FRONTEND_ORIGINS must contain at least one origin.',
+    if (allowedOrigins.length > 0) {
+        app.enableCors({
+            origin: allowedOrigins
+        });
+
+        app.useWebSocketAdapter(
+            new ConfiguredIoAdapter(app, allowedOrigins)
         );
     }
-
-    app.enableCors({
-        origin: allowedOrigins
-    });
-
-    app.useWebSocketAdapter(
-        new ConfiguredIoAdapter(app, allowedOrigins)
-    );
 
     await app.listen(listenPort, host);
     console.log(`Backend listening on ${host}:${listenPort}`);

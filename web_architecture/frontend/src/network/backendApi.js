@@ -1,6 +1,4 @@
-import { BACKEND_URL } from '../config.js';
-
-const API_BASE = BACKEND_URL;
+import { API_BASE } from '../config.js';
 
 export async function initialize() {
     const response = await post("/simulation/initialize");
