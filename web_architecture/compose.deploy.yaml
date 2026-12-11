@@ -1,0 +1,98 @@
+name: gamaweb
+
+x-logging: &default-logging
+    driver: "json-file"
+    options:
+        max-size: "10m"
+        max-file: "3"
+
+services:
+    gama:
+        image: gamaplatform/gama@sha256:77e24260cfd779ee255b0461070fc573d118802be0e96857bf17b3644179097d
+        command: 
+            -   "-m"
+            -   "${GAMA_MEMORY:-2048m}"
+            -   "-ws"
+            -   "/var/lib/gama/workspace"
+            -   "-socket"
+            -   "1000"
+        expose:
+            -   "1000"
+        volumes:
+            -   type: bind
+                source: "${GAMA_MODELS_DIR:?Set GAMA_MODELS_DIR}"
+                target: /models
+                read_only: true
+                bind:
+                    create_host_path: false
+            -   type: volume
+                source: gama_workspace
+                target: /var/lib/gama/workspace
+            -   type: volume
+                source: gama_outputs
+                target: /outputs
+        networks:
+            -   gama_net
+        healthcheck:
+            test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/1000"]
+            interval: 5s
+            timeout: 3s
+            retries: 24
+            start_period: 25s
+        restart: unless-stopped
+        logging: *default-logging
+
+    backend:
+        image: "${IMAGE_PREFIX:?Set IMAGE_PREFIX}/gamaweb-backend:${IMAGE_TAG:-0.1}"
+        init: true
+        expose:
+            -   "3000"
+        environment:
+            BACKEND_HOST: 0.0.0.0
+            BACKEND_LISTEN_PORT: "3000"
+            GAMA_HOST: gama
+            GAMA_PORT: "1000"
+            GAMA_MODEL_PATH: "${GAMA_MODEL_PATH:?Set GAMA_MODEL_PATH}"
+            GAMA_EXPERIMENT: "${GAMA_EXPERIMENT:?Set GAMA_EXPERIMENT}"
+        networks:
+            -   gama_net
+            -   web_net
+        depends_on:
+            gama:
+                condition: service_healthy
+        healthcheck:
+            test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+            interval: 5s
+            timeout: 3s
+            retries: 12
+            start_period: 10s
+        restart: unless-stopped
+        logging: *default-logging
+
+    frontend:
+        image: "${IMAGE_PREFIX:?Set IMAGE_PREFIX}/gamaweb-frontend:${IMAGE_TAG:-0.1}"
+        ports:
+            -   "${PUBLISH_HOST:-127.0.0.1}:${FRONTEND_HOST_PORT:-8080}:80"
+        networks:
+            -   web_net
+        depends_on:
+            backend:
+                condition: service_healthy
+        healthcheck:
+            test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+            interval: 5s
+            timeout: 3s
+            retries: 6
+            start_period: 5s
+        restart: unless-stopped
+        logging: *default-logging
+networks:
+    web_net:
+        driver: bridge
+    gama_net:
+        driver: bridge
+
+volumes:
+    gama_workspace:
+    gama_outputs:
+    
