@@ -8,7 +8,7 @@ x-logging: &default-logging
 
 services:
     gama:
-        image: gamaplatform/gama@sha256:77e24260cfd779ee255b0461070fc573d118802be0e96857bf17b3644179097d
+        image: gamaplatform/gama@sha256:295224a539c9edfae068648338e026a2c0a34488283d89f8ae582915c5955381
         command: 
             -   "-m"
             -   "${GAMA_MEMORY:-2048m}"
