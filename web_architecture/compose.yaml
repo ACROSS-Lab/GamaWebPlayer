@@ -9,6 +9,7 @@ x-logging: &default-logging
 services:
     gama:
         image: gamaplatform/gama@sha256:295224a539c9edfae068648338e026a2c0a34488283d89f8ae582915c5955381
+        platform: linux/amd64
         command: 
             -   "-m"
             -   "${GAMA_MEMORY:-2048m}"
@@ -44,6 +45,7 @@ services:
 
     backend:
         image: "${IMAGE_PREFIX:-local}/gamaweb-backend:${IMAGE_TAG:-0.1}"
+        platform: linux/amd64
         build: ./backend
         init: true
         expose:
@@ -72,6 +74,7 @@ services:
 
     frontend:
         image: "${IMAGE_PREFIX:-local}/gamaweb-frontend:${IMAGE_TAG:-0.1}"
+        platform: linux/amd64
         build: ./frontend
         ports:
             -   "${PUBLISH_HOST:-127.0.0.1}:${FRONTEND_HOST_PORT:-8080}:80"
